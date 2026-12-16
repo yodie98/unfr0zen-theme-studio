@@ -62,6 +62,8 @@ export interface SimState {
   locked: boolean;
   time_to_target: number;
   outdoor_c: number;
+  outdoor_low_c: number;
+  outdoor_high_c: number;
   outdoor_humidity: number;
   show_outdoor: boolean;
   condition: string;
@@ -166,15 +168,15 @@ export interface DeviceEvent {
   snapshot: DeviceSnapshot | null;
 }
 
+export function originLabel(origin: string): string {
+  return origin === "Remix" ? "Remix" : "Catalog";
+}
+
 export function originBadgeClass(origin: string): string {
-  switch (origin) {
-    case "Official":
-      return "bg-blue-950/80 text-blue-400 border-blue-800/70";
-    case "Community":
-      return "bg-orange-950/80 text-orange-300 border-orange-800/70";
-    default:
-      return "bg-emerald-950/80 text-emerald-400 border-emerald-800/70";
+  if (origin === "Remix") {
+    return "bg-emerald-950/80 text-emerald-400 border-emerald-800/70";
   }
+  return "bg-blue-950/80 text-blue-400 border-blue-800/70";
 }
 
 export function cToShown(c: number, unitF: boolean): number {
@@ -206,6 +208,7 @@ const WEATHER_LABELS: Record<string, string> = {
   windy: "Windy",
   "windy-variant": "Windy (Cloudy)",
   exceptional: "Exceptional",
+  none: "None",
 };
 
 export function formatWeatherCondition(raw: string | null | undefined): string {

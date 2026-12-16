@@ -97,7 +97,10 @@ pub struct SimState {
     pub live_clock: bool,
     pub manual_hour: u8,
     pub manual_minute: u8,
+    pub show_weather: bool,
     pub outdoor_c: f32,
+    pub outdoor_low_c: f32,
+    pub outdoor_high_c: f32,
     pub outdoor_humidity: u8,
     pub condition: String,
     pub show_forecast: bool,
@@ -142,7 +145,10 @@ impl Default for SimState {
             live_clock: true,
             manual_hour: 14,
             manual_minute: 30,
+            show_weather: true,
             outdoor_c: 11.0,
+            outdoor_low_c: 6.0,
+            outdoor_high_c: 15.5,
             outdoor_humidity: 62,
             condition: "partlycloudy".into(),
             show_forecast: true,
@@ -196,6 +202,7 @@ impl SimState {
         self.locked = false;
         self.safety_active = false;
         self.show_humidity = true;
+        self.show_weather = true;
         self.show_forecast = true;
         match id {
             "heating" => {
@@ -205,6 +212,8 @@ impl SimState {
                 self.current_c = 20.0;
                 self.condition = "partlycloudy".into();
                 self.outdoor_c = 9.5;
+                self.outdoor_low_c = 4.5;
+                self.outdoor_high_c = 14.0;
             }
             "heat-idle" => {
                 self.mode = "heat".into();
@@ -213,6 +222,8 @@ impl SimState {
                 self.current_c = 21.0;
                 self.condition = "sunny".into();
                 self.outdoor_c = 14.0;
+                self.outdoor_low_c = 9.0;
+                self.outdoor_high_c = 18.5;
             }
             "cooling" => {
                 self.mode = "cool".into();
@@ -221,6 +232,8 @@ impl SimState {
                 self.current_c = 24.0;
                 self.condition = "sunny".into();
                 self.outdoor_c = 31.0;
+                self.outdoor_low_c = 25.0;
+                self.outdoor_high_c = 35.5;
             }
             "heat-cool" => {
                 self.mode = "heat-cool".into();
@@ -230,6 +243,8 @@ impl SimState {
                 self.current_c = 21.0;
                 self.condition = "cloudy".into();
                 self.outdoor_c = 12.0;
+                self.outdoor_low_c = 7.0;
+                self.outdoor_high_c = 16.5;
             }
             "eco" => {
                 self.mode = "eco".into();
@@ -243,6 +258,8 @@ impl SimState {
                 self.current_c = 20.0;
                 self.condition = "fog".into();
                 self.outdoor_c = 6.0;
+                self.outdoor_low_c = 1.5;
+                self.outdoor_high_c = 10.5;
             }
             "rainy-night" => {
                 self.mode = "heat".into();
@@ -252,6 +269,8 @@ impl SimState {
                 self.manual_minute = 15;
                 self.condition = "rainy".into();
                 self.outdoor_c = 6.0;
+                self.outdoor_low_c = 2.0;
+                self.outdoor_high_c = 10.5;
             }
             "snowy-day" => {
                 self.mode = "heat".into();
@@ -261,6 +280,8 @@ impl SimState {
                 self.manual_minute = 30;
                 self.condition = "snowy".into();
                 self.outdoor_c = -3.0;
+                self.outdoor_low_c = -7.5;
+                self.outdoor_high_c = 1.0;
             }
             "storm" => {
                 self.mode = "heat".into();
@@ -270,6 +291,8 @@ impl SimState {
                 self.manual_minute = 0;
                 self.condition = "lightning-rainy".into();
                 self.outdoor_c = 18.0;
+                self.outdoor_low_c = 13.0;
+                self.outdoor_high_c = 22.5;
             }
             "locked" => {
                 self.mode = "heat".into();
@@ -280,6 +303,7 @@ impl SimState {
                 self.mode = "heat".into();
                 self.hvac = "idle";
                 self.show_humidity = false;
+                self.show_weather = false;
                 self.condition = "none".into();
                 self.show_forecast = false;
             }
@@ -307,6 +331,9 @@ impl SimState {
         }
         if self.high_c < self.low_c + 1.5 {
             self.high_c = (self.low_c + 1.5).min(32.0);
+        }
+        if self.outdoor_high_c < self.outdoor_low_c + 1.0 {
+            self.outdoor_high_c = self.outdoor_low_c + 1.0;
         }
     }
 
@@ -342,7 +369,7 @@ impl SimState {
         let sunset = day_start + 18 * 3600 + 52 * 60;
         let is_day = epoch >= sunrise && epoch < sunset;
 
-        let weather_json = if self.condition == "none" {
+        let weather_json = if !self.show_weather {
             json!({})
         } else {
             let mut w = json!({
@@ -363,8 +390,8 @@ impl SimState {
                     })).collect::<Vec<_>>(),
                     "daily": [{
                         "date": epoch,
-                        "temp_high_c": ((self.outdoor_c + 4.5) * 10.0).round() / 10.0,
-                        "temp_low_c": ((self.outdoor_c - 5.0) * 10.0).round() / 10.0,
+                        "temp_high_c": (self.outdoor_high_c * 10.0).round() / 10.0,
+                        "temp_low_c": (self.outdoor_low_c * 10.0).round() / 10.0,
                         "humidity": self.outdoor_humidity,
                     }],
                 });
@@ -466,8 +493,8 @@ impl SimState {
                 leaf_on: self.leaf_on || self.mode == "eco",
                 nudge,
                 sunblock: self.sunblock,
-                outdoor: if self.condition == "none" { None } else { Some(self.to_shown_exact(self.outdoor_c)) },
-                weather_image: stock_weather_image(&self.condition, is_day),
+                outdoor: if !self.show_weather { None } else { Some(self.to_shown_exact(self.outdoor_c)) },
+                weather_image: if !self.show_weather { None } else { stock_weather_image(&self.condition, is_day) },
                 online: true,
                 time_to_target: (self.time_to_target > 0 && self.hvac != "idle").then_some(self.time_to_target),
                 low: self.to_shown(self.low_c),

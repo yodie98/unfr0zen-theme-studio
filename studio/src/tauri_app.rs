@@ -72,6 +72,8 @@ pub struct SimDto {
     pub locked: bool,
     pub time_to_target: u32,
     pub outdoor_c: f32,
+    pub outdoor_low_c: f32,
+    pub outdoor_high_c: f32,
     pub outdoor_humidity: f32,
     pub show_outdoor: bool,
     pub condition: String,
@@ -109,8 +111,10 @@ impl From<&SimState> for SimDto {
             locked: s.locked,
             time_to_target: s.time_to_target,
             outdoor_c: s.outdoor_c,
+            outdoor_low_c: s.outdoor_low_c,
+            outdoor_high_c: s.outdoor_high_c,
             outdoor_humidity: s.outdoor_humidity as f32,
-            show_outdoor: s.show_forecast,
+            show_outdoor: s.show_weather,
             condition: s.condition.clone(),
             live_clock: s.live_clock,
             manual_hour: s.manual_hour,
@@ -158,18 +162,16 @@ impl SimDto {
         s.locked = self.locked;
         s.time_to_target = self.time_to_target;
         s.outdoor_c = self.outdoor_c;
+        s.outdoor_low_c = self.outdoor_low_c;
+        s.outdoor_high_c = self.outdoor_high_c;
         s.outdoor_humidity = self.outdoor_humidity.clamp(0.0, 100.0) as u8;
-        if self.show_outdoor {
-            s.show_forecast = true;
-            s.condition = if self.condition.is_empty() || self.condition == "none" {
-                "partlycloudy".into()
-            } else {
-                self.condition.clone()
-            };
+        s.show_weather = self.show_outdoor;
+        s.show_forecast = self.show_outdoor;
+        s.condition = if self.condition.is_empty() {
+            "none".into()
         } else {
-            s.show_forecast = false;
-            s.condition = "none".into();
-        }
+            self.condition.clone()
+        };
         s.live_clock = self.live_clock;
         s.manual_hour = self.manual_hour % 24;
         s.manual_minute = self.manual_minute % 60;

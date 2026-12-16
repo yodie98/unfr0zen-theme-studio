@@ -57,6 +57,7 @@ import {
   getThemeUpdateStatus,
   InitState,
   originBadgeClass,
+  originLabel,
   shownToC,
   SimState,
   ThemeItem,
@@ -487,7 +488,7 @@ export function StudioPage({
                           variant="outline"
                           className={`text-[10px] px-1.5 py-0 ${originBadgeClass(t.origin)}`}
                         >
-                          {t.origin}
+                          {originLabel(t.origin)}
                         </Badge>
                       </div>
                     </div>
@@ -851,6 +852,32 @@ export function StudioPage({
                       step={stepShown}
                       value={[cToShown(sim.outdoor_c, sim.unit_f)]}
                       onValueChange={([v]) => patchSim({ outdoor_c: shownToC(v, sim.unit_f) })}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <div className="flex justify-between text-xs">
+                      <span className="text-muted-foreground">Daily Range</span>
+                      <span className="font-medium tabular-nums">
+                        {cToShown(sim.outdoor_low_c, sim.unit_f)}° – {cToShown(sim.outdoor_high_c, sim.unit_f)}
+                        {unitSuffix}
+                      </span>
+                    </div>
+                    <Slider
+                      disabled={!sim.show_outdoor}
+                      min={sim.unit_f ? -20 : -29}
+                      max={sim.unit_f ? 120 : 49}
+                      step={stepShown}
+                      minStepsBetweenThumbs={1}
+                      value={[
+                        cToShown(sim.outdoor_low_c, sim.unit_f),
+                        cToShown(sim.outdoor_high_c, sim.unit_f),
+                      ]}
+                      onValueChange={([lo, hi]) =>
+                        patchSim({
+                          outdoor_low_c: shownToC(lo, sim.unit_f),
+                          outdoor_high_c: shownToC(hi, sim.unit_f),
+                        })
+                      }
                     />
                   </div>
                 </CardContent>

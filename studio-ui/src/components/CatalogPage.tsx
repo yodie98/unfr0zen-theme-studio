@@ -8,7 +8,8 @@ import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { CatalogItem, DeviceSnapshot, getThemeUpdateStatus, originBadgeClass } from "@/types";
+import unfr0zenLogo from "@/assets/unfr0zen-logo.png";
+import { CatalogItem, DeviceSnapshot, getThemeUpdateStatus, originBadgeClass, originLabel } from "@/types";
 
 interface Props {
   items: CatalogItem[];
@@ -47,8 +48,7 @@ export function CatalogPage({
   const [filter, setFilter] = useState("all");
 
   const allItems = [...items, ...remixes];
-  const officialCount = items.filter((t) => t.origin === "Official").length;
-  const communityCount = items.filter((t) => t.origin === "Community").length;
+  const catalogCount = items.length;
   const downloadedCount = items.filter((t) => t.is_available).length;
   const remixCount = remixes.length;
   const updatableItems = allItems.filter((item) => {
@@ -58,8 +58,7 @@ export function CatalogPage({
 
   const q = search.trim().toLowerCase();
   const filtered = allItems.filter((item) => {
-    if (filter === "official" && item.origin !== "Official") return false;
-    if (filter === "community" && item.origin !== "Community") return false;
+    if (filter === "catalog" && item.origin === "Remix") return false;
     if (filter === "downloaded" && (item.origin === "Remix" || !item.is_available)) return false;
     if (filter === "remixes" && item.origin !== "Remix") return false;
     if (!q) return true;
@@ -72,7 +71,7 @@ export function CatalogPage({
         <div>
           <h1 className="text-xl font-semibold tracking-tight">Theme Catalog</h1>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Preview official, community, and local remix themes, or deploy and update them over SSH.
+            Preview catalog and local remix themes, or deploy and update them over SSH.
           </p>
         </div>
         <div className="relative w-64">
@@ -92,11 +91,8 @@ export function CatalogPage({
             <TabsTrigger value="all" className="text-xs h-7">
               All ({allItems.length})
             </TabsTrigger>
-            <TabsTrigger value="official" className="text-xs h-7">
-              Official ({officialCount})
-            </TabsTrigger>
-            <TabsTrigger value="community" className="text-xs h-7">
-              Community ({communityCount})
+            <TabsTrigger value="catalog" className="text-xs h-7">
+              Catalog ({catalogCount})
             </TabsTrigger>
             <TabsTrigger value="downloaded" className="text-xs h-7">
               Downloaded ({downloadedCount})
@@ -183,7 +179,7 @@ export function CatalogPage({
                             variant="outline"
                             className={`text-[10px] px-1.5 py-0 ${originBadgeClass(item.origin)}`}
                           >
-                            {item.origin}
+                            {originLabel(item.origin)}
                           </Badge>
                           {isRemix ? (
                             <>
@@ -215,6 +211,18 @@ export function CatalogPage({
                             </button>
                           ) : (
                             <span>{item.author_name}</span>
+                          )}
+                          {item.author_name.toLowerCase().includes("will") && (
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <img
+                                  src={unfr0zenLogo}
+                                  alt="unfr0zen"
+                                  className="size-3.5 rounded-[3px] inline-block shrink-0"
+                                />
+                              </TooltipTrigger>
+                              <TooltipContent>unfr0zen creator</TooltipContent>
+                            </Tooltip>
                           )}
                           <span>· {item.license}</span>
                         </div>
